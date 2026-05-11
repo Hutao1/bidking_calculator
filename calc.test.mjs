@@ -89,6 +89,8 @@ test("solveRedCandidates supports total quantity without total slots", () => {
     gold: { slots: null, quantity: 1, avg: null },
   }, { maxSlots: 300, maxQuantity: 70, limit: 1000 });
   assert.equal(result.messages.length, 0);
-  assert.equal(result.candidates.some((row) => row.red.quantity === 7), true);
+  assert.equal(result.candidates.some((row) => row.red.quantity === 7 && row.red.minSlots === 7), true);
   assert.equal(result.candidates.every((row) => row.red.slots === null), true);
+  assert.equal(result.candidates.every((row) => row.totalSlots === null), true);
+  assert.equal(result.candidates.every((row) => row.minTotalSlots >= 36), true);
 });

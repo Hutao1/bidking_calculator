@@ -422,14 +422,22 @@
           const usedQuantityKnown = picked.every((row) => row.quantity !== null);
           if (!usedQuantityKnown) return;
           const usedSlots = picked.reduce((sum, row) => sum + (row.slots ?? 0), 0);
+          const minUsedSlots = picked.reduce(
+            (sum, row) => sum + (row.slots ?? row.quantity ?? 0),
+            0,
+          );
           const usedQuantity = picked.reduce((sum, row) => sum + row.quantity, 0);
           const redSlots = usedSlotsKnown ? total.slots - usedSlots : null;
           const redQuantity = total.quantity - usedQuantity;
           if ((redSlots !== null && redSlots < 0) || redQuantity < 0 || redQuantity > 150) return;
+          const redMinSlots = redSlots ?? redQuantity;
           candidates.push({
             rows: picked,
+            totalSlots: total.slots,
+            minTotalSlots: total.slots ?? (minUsedSlots + redMinSlots),
             red: {
               slots: redSlots,
+              minSlots: redMinSlots,
               quantity: redQuantity,
               avg: redSlots !== null && redQuantity > 0 ? truncateAvg(redSlots / redQuantity) : null,
             },
@@ -586,7 +594,8 @@
       renderTable("qualityResult", "红色候选", result.candidates, [
         { label: "红数量", render: (row) => fmt(row.red.quantity, 0) },
         { label: "金数量", render: (row) => fmt(row.rows[3].quantity, 0) },
-        { label: "红总格", render: (row) => fmt(row.red.slots, 0) },
+        { label: "总格数", render: (row) => row.totalSlots === null ? `${fmt(row.minTotalSlots, 0)}格以上` : fmt(row.totalSlots, 0) },
+        { label: "红总格", render: (row) => row.red.slots === null ? `${fmt(row.red.minSlots, 0)}格以上` : fmt(row.red.slots, 0) },
         { label: "红均格", render: (row) => fmt(row.red.avg, 2) },
         { label: "白绿", render: (row) => fmt(row.rows[0].slots, 0) + "/" + fmt(row.rows[0].quantity, 0) },
         { label: "蓝", render: (row) => fmt(row.rows[1].slots, 0) + "/" + fmt(row.rows[1].quantity, 0) },

@@ -179,14 +179,22 @@ export function solveRedCandidates(input, options = {}) {
       const usedQuantityKnown = picked.every((row) => row.quantity !== null);
       if (!usedQuantityKnown) return;
       const usedSlots = picked.reduce((sum, row) => sum + (row.slots ?? 0), 0);
+      const minUsedSlots = picked.reduce(
+        (sum, row) => sum + (row.slots ?? row.quantity ?? 0),
+        0,
+      );
       const usedQuantity = picked.reduce((sum, row) => sum + row.quantity, 0);
       const redSlots = usedSlotsKnown ? total.slots - usedSlots : null;
       const redQuantity = total.quantity - usedQuantity;
       if ((redSlots !== null && redSlots < 0) || redQuantity < 0 || redQuantity > 150) return;
+      const redMinSlots = redSlots ?? redQuantity;
       candidates.push({
         rows: picked,
+        totalSlots: total.slots,
+        minTotalSlots: total.slots ?? (minUsedSlots + redMinSlots),
         red: {
           slots: redSlots,
+          minSlots: redMinSlots,
           quantity: redQuantity,
           avg: redSlots !== null && redQuantity > 0 ? truncateAvg(redSlots / redQuantity) : null,
         },
