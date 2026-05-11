@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>竞拍之王藏品计算器</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f4f6f8;
+      --panel: #ffffff;
+      --text: #1f2933;
+      --muted: #667085;
+      --line: #d9dee7;
+      --accent: #1769aa;
+      --accent-dark: #0f4f86;
+      --soft: #eaf3fb;
+      --danger: #b42318;
+      --ok: #147d64;
+      --shadow: 0 10px 24px rgba(30, 45, 62, 0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "Segoe UI", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    header {
+      background: #142536;
+      color: #fff;
+      padding: 18px 22px;
+      border-bottom: 1px solid #0d1b29;
+    }
+
+    h1 {
+      margin: 0 0 4px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 0;
+    }
+
+    header p {
+      margin: 0;
+      color: #c8d3df;
+      font-size: 13px;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 20px auto 44px;
+      padding: 0 18px;
+      display: grid;
+      gap: 18px;
+    }
+
+    section {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+    }
+
+    h2 {
+      margin: 0 0 12px;
+      font-size: 16px;
+      line-height: 1.3;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(120px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
+
+    .quality-grid {
+      grid-template-columns: 92px repeat(3, minmax(90px, 1fr));
+      align-items: center;
+      gap: 8px;
+    }
+
+    label {
+      display: grid;
+      gap: 5px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid #cbd3df;
+      border-radius: 6px;
+      padding: 8px 9px;
+      min-height: 36px;
+      font: inherit;
+      color: var(--text);
+      background: #fff;
+    }
+
+    input:focus {
+      outline: 2px solid rgba(23, 105, 170, 0.2);
+      border-color: var(--accent);
+    }
+
+    button {
+      border: 0;
+      border-radius: 6px;
+      padding: 9px 12px;
+      min-height: 36px;
+      font: inherit;
+      font-weight: 700;
+      color: #fff;
+      background: var(--accent);
+      cursor: pointer;
+    }
+
+    button:hover { background: var(--accent-dark); }
+
+    button.secondary {
+      background: #5f6f82;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .result {
+      margin-top: 14px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #fff;
+    }
+
+    .result-header {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 12px;
+      background: var(--soft);
+      border-bottom: 1px solid var(--line);
+      color: #244761;
+      font-weight: 700;
+    }
+
+    .table-wrap {
+      overflow: auto;
+      max-height: 320px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      padding: 8px 10px;
+      border-bottom: 1px solid #edf0f4;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    th:first-child, td:first-child { text-align: left; }
+    thead th {
+      position: sticky;
+      top: 0;
+      background: #f8fafc;
+      z-index: 1;
+      color: #435063;
+    }
+
+    .muted { color: var(--muted); }
+    .ok { color: var(--ok); font-weight: 700; }
+    .bad { color: var(--danger); font-weight: 700; }
+    .empty {
+      padding: 14px 12px;
+      color: var(--muted);
+    }
+
+    .quality-row {
+      display: contents;
+    }
+
+    .quality-name {
+      font-weight: 700;
+      color: #344054;
+    }
+
+    .note {
+      margin-top: 10px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    @media (max-width: 760px) {
+      .grid { grid-template-columns: 1fr 1fr; }
+      .quality-grid { grid-template-columns: 72px repeat(3, minmax(72px, 1fr)); }
+      main { padding: 0 10px; }
+      section { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>竞拍之王藏品计算器</h1>
+    <p>均格按向下截断两位计算：floor(总格 / 数量 * 100) / 100。</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>均格反推总格和数量</h2>
+      <div class="grid">
+        <label>均格
+          <input id="avgInput" type="number" step="0.01" placeholder="例如 2.31">
+        </label>
+        <label>总格上限
+          <input id="maxSlotsInput" type="number" step="1" value="300">
+        </label>
+        <label>数量上限
+          <input id="maxQuantityInput" type="number" step="1" value="70">
+        </label>
+        <div class="actions">
+          <button id="avgBtn">计算</button>
+          <button class="secondary" id="clearAvgBtn">清空</button>
+        </div>
+      </div>
+      <div id="avgResult" class="result"></div>
+    </section>
+
+    <section>
+      <h2>已知总格和均格求数量</h2>
+      <div class="grid">
+        <label>总格
+          <input id="knownSlotsInput" type="number" step="1" placeholder="例如 44">
+        </label>
+        <label>均格
+          <input id="knownAvgInput" type="number" step="0.01" placeholder="例如 2.31">
+        </label>
+        <label>数量上限
+          <input id="knownMaxQuantityInput" type="number" step="1" value="70">
+        </label>
+        <div class="actions">
+          <button id="quantityBtn">计算</button>
+        </div>
+      </div>
+      <div id="quantityResult" class="result"></div>
+    </section>
+
+    <section>
+      <h2>品质信息互推和红色反推</h2>
+      <div class="grid quality-grid" id="qualityInputs">
+        <div></div>
+        <div class="muted">数量</div>
+        <div class="muted">总格</div>
+        <div class="muted">均格</div>
+      </div>
+      <div class="actions" style="margin-top: 12px;">
+        <button id="solveBtn">枚举推红</button>
+        <button class="secondary" id="clearQualityBtn">清空</button>
+      </div>
+      <div class="note">红色由总计减去白绿、蓝、紫、金。若某品质只填均格，“枚举推红”会按截断模式枚举可能组合。</div>
+      <div id="qualityResult" class="result"></div>
+    </section>
+  </main>
+
+  <script>
+    function truncateAvg(value) {
+      if (!Number.isFinite(value)) return null;
+      return Math.floor(value * 100 + 1e-9) / 100;
+    }
+
+    function parseNumber(value) {
+      if (value === null || value === undefined || value === "") return null;
+      const number = Number(value);
+      return Number.isFinite(number) ? number : null;
+    }
+
+    function enumerateAvgMatches(avg, maxSlots = 300, maxQuantity = 150) {
+      const target = parseNumber(avg);
+      const slotsLimit = Math.max(1, Math.floor(parseNumber(maxSlots) ?? 300));
+      const quantityLimit = Math.max(1, Math.floor(parseNumber(maxQuantity) ?? 150));
+      if (target === null) return [];
+
+      const rows = [];
+      for (let quantity = 1; quantity <= quantityLimit; quantity += 1) {
+        for (let slots = 1; slots <= slotsLimit; slots += 1) {
+          const actual = slots / quantity;
+          if (truncateAvg(actual) === target) {
+            rows.push({ slots, quantity, actualAvg: actual, shownAvg: truncateAvg(actual) });
+          }
+        }
+      }
+      return rows;
+    }
+
+    function quantitiesForSlotsAndAvg(slots, avg, maxQuantity = 150) {
+      const slotsValue = Math.floor(parseNumber(slots) ?? 0);
+      if (slotsValue <= 0) return [];
+      const target = parseNumber(avg);
+      const quantityLimit = Math.max(1, Math.floor(parseNumber(maxQuantity) ?? 150));
+      if (target === null) return [];
+
+      const rows = [];
+      for (let quantity = 1; quantity <= quantityLimit; quantity += 1) {
+        const actual = slotsValue / quantity;
+        if (truncateAvg(actual) === target) {
+          rows.push({ slots: slotsValue, quantity, actualAvg: actual, shownAvg: truncateAvg(actual) });
+        }
+      }
+      return rows;
+    }
+
+    function slotsForQuantityAndAvg(quantity, avg, maxSlots = 300) {
+      const quantityValue = Math.floor(parseNumber(quantity) ?? 0);
+      if (quantityValue <= 0) return [];
+      const target = parseNumber(avg);
+      const slotsLimit = Math.max(1, Math.floor(parseNumber(maxSlots) ?? 300));
+      if (target === null) return [];
+
+      const rows = [];
+      for (let slots = 1; slots <= slotsLimit; slots += 1) {
+        const actual = slots / quantityValue;
+        if (truncateAvg(actual) === target) {
+          rows.push({ slots, quantity: quantityValue, actualAvg: actual, shownAvg: truncateAvg(actual) });
+        }
+      }
+      return rows;
+    }
+
+    function completeTriple(input, options = {}) {
+      const maxSlots = options.maxSlots ?? 300;
+      const slots = parseNumber(input.slots);
+      const quantity = parseNumber(input.quantity);
+      const avg = parseNumber(input.avg);
+      const result = {
+        slots: slots === null ? null : Math.round(slots),
+        quantity: quantity === null ? null : Math.round(quantity),
+        avg: avg === null ? null : avg,
+      };
+
+      if (result.slots !== null && result.quantity !== null && result.quantity > 0) {
+        result.avg = truncateAvg(result.slots / result.quantity);
+        return result;
+      }
+      if (result.slots !== null && result.avg !== null && result.avg > 0) {
+        const matches = quantitiesForSlotsAndAvg(result.slots, result.avg, options.maxQuantity ?? 150);
+        if (matches.length === 1) result.quantity = matches[0].quantity;
+        result.possibleQuantities = matches.map((row) => row.quantity);
+        return result;
+      }
+      if (result.quantity !== null && result.avg !== null && result.avg > 0) {
+        const matches = slotsForQuantityAndAvg(result.quantity, result.avg, maxSlots);
+        if (matches.length === 1) result.slots = matches[0].slots;
+        result.possibleSlots = matches.map((row) => row.slots);
+        return result;
+      }
+      return result;
+    }
+
+    function deriveRedFromKnown(input) {
+      const total = completeTriple(input.total ?? {});
+      const qualityNames = ["greenWhite", "blue", "purple", "gold"];
+      const known = Object.fromEntries(qualityNames.map((name) => [name, completeTriple(input[name] ?? {})]));
+      const messages = [];
+      let knownSlots = 0;
+      let knownQuantity = 0;
+
+      for (const [name, row] of Object.entries(known)) {
+        if (row.slots !== null) knownSlots += row.slots;
+        if (row.quantity !== null) knownQuantity += row.quantity;
+        if (row.slots === null || row.quantity === null) messages.push(`${name} 信息不足，红色只能部分推断`);
+      }
+
+      const red = { slots: null, quantity: null, avg: null };
+      if (total.slots !== null) red.slots = total.slots - knownSlots;
+      if (total.quantity !== null) red.quantity = total.quantity - knownQuantity;
+      if (red.slots !== null && red.quantity !== null && red.quantity > 0) {
+        red.avg = truncateAvg(red.slots / red.quantity);
+      }
+      if (red.slots !== null && red.slots < 0) messages.push("红色总格为负，约束矛盾");
+      if (red.quantity !== null && red.quantity < 0) messages.push("红色数量为负，约束矛盾");
+
+      return { ok: messages.length === 0, total, ...known, red, messages };
+    }
+
+    function solveRedCandidates(input, options = {}) {
+      const maxSlots = options.maxSlots ?? 300;
+      const maxQuantity = options.maxQuantity ?? 150;
+      const total = completeTriple(input.total ?? {}, { maxSlots, maxQuantity });
+      if (total.quantity === null) {
+        return { candidates: [], messages: ["需要先给出总数量。若还给出总格数，就能同时推红色总格和均格。"] };
+      }
+
+      const names = ["greenWhite", "blue", "purple", "gold"];
+      const choices = names.map((name) => {
+        const row = completeTriple(input[name] ?? {}, { maxSlots, maxQuantity });
+        if (row.slots !== null && row.quantity !== null) return [{ name, slots: row.slots, quantity: row.quantity }];
+        if (row.quantity !== null) return [{ name, slots: null, quantity: row.quantity }];
+        if (row.slots !== null) return [{ name, slots: row.slots, quantity: null }];
+        if (row.avg !== null) {
+          return enumerateAvgMatches(row.avg, Math.min(maxSlots, total.slots ?? maxSlots), Math.min(maxQuantity, total.quantity))
+            .map((match) => ({ name, slots: match.slots, quantity: match.quantity }));
+        }
+        return [{ name, slots: null, quantity: 0, unknown: true }];
+      });
+
+      const candidates = [];
+      function walk(index, picked) {
+        if (index === choices.length) {
+          const usedSlotsKnown = total.slots !== null && picked.every((row) => row.slots !== null);
+          const usedQuantityKnown = picked.every((row) => row.quantity !== null);
+          if (!usedQuantityKnown) return;
+          const usedSlots = picked.reduce((sum, row) => sum + (row.slots ?? 0), 0);
+          const usedQuantity = picked.reduce((sum, row) => sum + row.quantity, 0);
+          const redSlots = usedSlotsKnown ? total.slots - usedSlots : null;
+          const redQuantity = total.quantity - usedQuantity;
+          if ((redSlots !== null && redSlots < 0) || redQuantity < 0 || redQuantity > 150) return;
+          candidates.push({
+            rows: picked,
+            red: {
+              slots: redSlots,
+              quantity: redQuantity,
+              avg: redSlots !== null && redQuantity > 0 ? truncateAvg(redSlots / redQuantity) : null,
+            },
+          });
+          return;
+        }
+        for (const choice of choices[index]) walk(index + 1, [...picked, choice]);
+      }
+      walk(0, []);
+
+      candidates.sort((a, b) => {
+        if (a.red.quantity !== b.red.quantity) return a.red.quantity - b.red.quantity;
+        return a.red.slots - b.red.slots;
+      });
+      return { candidates: candidates.slice(0, options.limit ?? 500), messages: [] };
+    }
+
+    const qualities = [
+      ["total", "总计"],
+      ["greenWhite", "白绿"],
+      ["blue", "蓝"],
+      ["purple", "紫"],
+      ["gold", "金"],
+      ["red", "红"],
+    ];
+
+    function numberValue(id) {
+      const value = document.getElementById(id).value.trim();
+      if (value === "") return null;
+      const parsed = Number(value);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+
+    function fmt(value, digits = 2) {
+      if (value === null || value === undefined || Number.isNaN(value)) return "";
+      if (Number.isInteger(value)) return String(value);
+      return Number(value).toFixed(digits);
+    }
+
+    function renderTable(target, title, rows, columns) {
+      const el = document.getElementById(target);
+      const count = rows.length;
+      if (!count) {
+        el.innerHTML = `<div class="result-header"><span>${title}</span><span>0 条</span></div><div class="empty">没有匹配结果。</div>`;
+        return;
+      }
+      const head = columns.map((col) => `<th>${col.label}</th>`).join("");
+      const body = rows.map((row) => (
+        `<tr>${columns.map((col) => `<td>${col.render ? col.render(row) : row[col.key]}</td>`).join("")}</tr>`
+      )).join("");
+      el.innerHTML = `
+        <div class="result-header"><span>${title}</span><span>${count} 条</span></div>
+        <div class="table-wrap"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>
+      `;
+    }
+
+    function renderMessages(target, title, html, ok = true) {
+      document.getElementById(target).innerHTML = `
+        <div class="result-header"><span>${title}</span><span class="${ok ? "ok" : "bad"}">${ok ? "可用" : "注意"}</span></div>
+        <div class="empty">${html}</div>
+      `;
+    }
+
+    function initQualityRows() {
+      const root = document.getElementById("qualityInputs");
+      for (const [key, label] of qualities) {
+        root.insertAdjacentHTML("beforeend", `
+          <div class="quality-name">${label}</div>
+          <input id="${key}Quantity" type="number" step="1" placeholder="留空">
+          <input id="${key}Slots" type="number" step="1" placeholder="留空">
+          <input id="${key}Avg" type="number" step="0.01" placeholder="留空">
+        `);
+      }
+    }
+
+    function readQualityInput() {
+      const out = {};
+      for (const [key] of qualities) {
+        out[key] = {
+          quantity: numberValue(`${key}Quantity`),
+          slots: numberValue(`${key}Slots`),
+          avg: numberValue(`${key}Avg`),
+        };
+      }
+      return out;
+    }
+
+    function writeDerivedRows(result) {
+      const keys = ["total", "greenWhite", "blue", "purple", "gold", "red"];
+      const rows = keys.map((key) => {
+        const row = result[key] ?? completeTriple(readQualityInput()[key] ?? {});
+        return {
+          name: Object.fromEntries(qualities)[key],
+          quantity: row.quantity,
+          slots: row.slots,
+          avg: row.avg,
+          note: [
+            row.possibleQuantities ? `数量可选: ${row.possibleQuantities.join(", ")}` : "",
+            row.possibleSlots ? `格数可选: ${row.possibleSlots.join(", ")}` : "",
+          ].filter(Boolean).join("；"),
+        };
+      });
+      renderTable("qualityResult", "品质互推结果", rows, [
+        { label: "品质", key: "name" },
+        { label: "数量", render: (row) => fmt(row.quantity, 0) },
+        { label: "总格", render: (row) => fmt(row.slots, 0) },
+        { label: "均格", render: (row) => fmt(row.avg, 2) },
+        { label: "备注", key: "note" },
+      ]);
+    }
+
+    document.getElementById("avgBtn").addEventListener("click", () => {
+      const rows = enumerateAvgMatches(
+        numberValue("avgInput"),
+        numberValue("maxSlotsInput") ?? 300,
+        numberValue("maxQuantityInput") ?? 150,
+      );
+      renderTable("avgResult", "均格匹配组合", rows, [
+        { label: "总格", key: "slots" },
+        { label: "数量", key: "quantity" },
+        { label: "真实均格", render: (row) => row.actualAvg.toFixed(6) },
+        { label: "截断显示", render: (row) => fmt(row.shownAvg, 2) },
+      ]);
+    });
+
+    document.getElementById("clearAvgBtn").addEventListener("click", () => {
+      document.getElementById("avgResult").innerHTML = "";
+    });
+
+    document.getElementById("quantityBtn").addEventListener("click", () => {
+      const rows = quantitiesForSlotsAndAvg(
+        numberValue("knownSlotsInput"),
+        numberValue("knownAvgInput"),
+        numberValue("knownMaxQuantityInput") ?? 150,
+      );
+      renderTable("quantityResult", "可能数量", rows, [
+        { label: "总格", key: "slots" },
+        { label: "数量", key: "quantity" },
+        { label: "真实均格", render: (row) => row.actualAvg.toFixed(6) },
+        { label: "截断显示", render: (row) => fmt(row.shownAvg, 2) },
+      ]);
+    });
+
+    document.getElementById("solveBtn").addEventListener("click", () => {
+      const result = solveRedCandidates(readQualityInput(), {
+        maxSlots: numberValue("maxSlotsInput") ?? 300,
+        maxQuantity: numberValue("maxQuantityInput") ?? 150,
+        limit: 500,
+      });
+      if (result.messages.length) {
+        renderMessages("qualityResult", "枚举推红", result.messages.join("<br>"), false);
+        return;
+      }
+      renderTable("qualityResult", "红色候选", result.candidates, [
+        { label: "红数量", render: (row) => fmt(row.red.quantity, 0) },
+        { label: "金数量", render: (row) => fmt(row.rows[3].quantity, 0) },
+        { label: "红总格", render: (row) => fmt(row.red.slots, 0) },
+        { label: "红均格", render: (row) => fmt(row.red.avg, 2) },
+        { label: "白绿", render: (row) => fmt(row.rows[0].slots, 0) + "/" + fmt(row.rows[0].quantity, 0) },
+        { label: "蓝", render: (row) => fmt(row.rows[1].slots, 0) + "/" + fmt(row.rows[1].quantity, 0) },
+        { label: "紫", render: (row) => fmt(row.rows[2].slots, 0) + "/" + fmt(row.rows[2].quantity, 0) },
+        { label: "金", render: (row) => fmt(row.rows[3].slots, 0) + "/" + fmt(row.rows[3].quantity, 0) },
+      ]);
+    });
+
+    document.getElementById("clearQualityBtn").addEventListener("click", () => {
+      for (const [key] of qualities) {
+        document.getElementById(`${key}Quantity`).value = "";
+        document.getElementById(`${key}Slots`).value = "";
+        document.getElementById(`${key}Avg`).value = "";
+      }
+      document.getElementById("qualityResult").innerHTML = "";
+    });
+
+    initQualityRows();
+  </script>
+</body>
+</html>
